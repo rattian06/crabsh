@@ -1,7 +1,11 @@
 use std::io::{self, Write};
 use std::process::Command;
 
+use crabsh::{change_directory, init_pwd};
+
 fn main() {
+    init_pwd();
+
     loop {
         print!("> ");
         io::stdout().flush().unwrap();
@@ -24,10 +28,13 @@ fn main() {
 
         match command {
             "exit" => break,
+            "cd" => if let Err(e) = change_directory(&args) {
+                eprintln!("crabsh: cd: {e}");
+            },
             _ => match Command::new(command).args(&args).spawn() {
                 Ok(mut child) => {
                     if let Err(e) = child.wait() {
-                        eprintln!("crabhsh: failed to wait on {command}: {e}");
+                        eprintln!("crabsh: failed to wait on {command}: {e}");
                     }
                 },
                 Err(e) => eprintln!("crabsh: {command}: {e}"),
