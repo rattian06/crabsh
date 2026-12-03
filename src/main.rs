@@ -1,7 +1,7 @@
 use std::io::{self, Write};
 use std::process::Command;
 
-use crabsh::{change_directory, init_pwd};
+use crabsh::{change_directory, init_pwd, split_input};
 
 fn main() {
     init_pwd();
@@ -19,19 +19,17 @@ fn main() {
             continue;
         }
 
-        let mut parts = input.split_whitespace();
-        let command = match parts.next() {
-            Some(c) => c,
-            None => continue,
-        };
-        let args: Vec<&str> = parts.collect();
+        let mut args = split_input(input);
+        if args.is_empty() {continue}
 
-        match command {
+        let command = args.remove(0);
+
+        match command.as_str() {
             "exit" => break,
             "cd" => if let Err(e) = change_directory(&args) {
                 eprintln!("crabsh: cd: {e}");
             },
-            _ => match Command::new(command).args(&args).spawn() {
+            _ => match Command::new(&command).args(&args).spawn() {
                 Ok(mut child) => {
                     if let Err(e) = child.wait() {
                         eprintln!("crabsh: failed to wait on {command}: {e}");
